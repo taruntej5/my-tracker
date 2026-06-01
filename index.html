@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="4AM Tracker">
+<meta name="theme-color" content="#0A0A0A">
+<title>4AM Daily Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0A0A;
+    --surface: #111111;
+    --surface2: #161616;
+    --border: #1E1E1E;
+    --orange: #FF6B00;
+    --orange-dim: #7A3300;
+    --orange-pale: #1A0E00;
+    --amber: #FFB347;
+    --green: #22C55E;
+    --green-pale: #052010;
+    --purple: #A855F7;
+    --blue: #3B82F6;
+    --text: #E8E8E8;
+    --text-mid: #888;
+    --text-dim: #444;
+    --serif: 'DM Serif Display', Georgia, serif;
+    --sans: 'DM Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  /* ── Header ── */
+  .header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(10,10,10,0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 18px 14px;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .header-label { font-size: 10px; letter-spacing: 4px; color: var(--orange); margin-bottom: 3px; font-family: var(--sans); font-weight: 600; }
+  .header-date { font-family: var(--serif); font-size: 19px; color: var(--text); }
+  .pct-num { font-family: var(--serif); font-size: 38px; line-height: 1; transition: color 0.4s; }
+  .pct-sub { font-size: 9px; letter-spacing: 2px; color: var(--text-dim); margin-top: 2px; text-align: right; }
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s cubic-bezier(.4,0,.2,1); background: linear-gradient(90deg, var(--orange), var(--amber)); }
+  .progress-fill.complete { background: linear-gradient(90deg, #16A34A, var(--green)); }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 6px; margin-top: 14px; }
+  .tab {
+    flex: 1; padding: 8px 0; border-radius: 8px; border: 1px solid var(--border);
+    font-family: var(--sans); font-size: 11px; letter-spacing: 2px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  .tab.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+  /* ── Streak pill ── */
+  .streak-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .streak-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 5px 12px;
+    font-size: 12px; color: var(--amber);
+  }
+
+  /* ── Body ── */
+  .body { padding: 16px; padding-bottom: 40px; max-width: 480px; margin: 0 auto; }
+
+  /* ── Perfect banner ── */
+  .perfect-banner {
+    background: linear-gradient(135deg, #052010, #0A3018);
+    border: 1px solid #22C55E44;
+    border-radius: 14px; padding: 18px;
+    text-align: center; margin-bottom: 16px;
+    animation: fadeUp 0.5s ease;
+  }
+  .perfect-banner .icon { font-size: 32px; margin-bottom: 6px; }
+  .perfect-banner .title { font-family: var(--serif); font-size: 18px; color: var(--green); }
+  .perfect-banner .sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+  /* ── Section card ── */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 12px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #0D0D0D;
+  }
+  .section-head-left { display: flex; align-items: center; gap: 9px; }
+  .section-icon { font-size: 16px; }
+  .section-title { font-size: 10px; letter-spacing: 3px; font-weight: 600; text-transform: uppercase; }
+  .section-prog { display: flex; align-items: center; gap: 8px; }
+  .mini-bar { width: 48px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+  .section-count { font-size: 10px; color: var(--text-dim); min-width: 28px; text-align: right; }
+
+  /* ── Check item ── */
+  .item {
+    display: flex; align-items: center; gap: 13px;
+    padding: 13px 16px;
+    border-bottom: 1px solid #111;
+    cursor: pointer;
+    transition: background 0.15s;
+    -webkit-user-select: none; user-select: none;
+    active: background var(--surface2);
+  }
+  .item:last-child { border-bottom: none; }
+  .item:active { background: var(--surface2); }
+  .item.checked { background: #0A1A0A; }
+
+  .checkbox {
+    width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .checkbox.checked { border-color: transparent; }
+  .checkbox svg { display: none; }
+  .checkbox.checked svg { display: block; }
+
+  .item-text {
+    font-size: 13.5px; line-height: 1.45; color: var(--text);
+    transition: all 0.2s; flex: 1;
+  }
+  .item.checked .item-text { color: var(--text-dim); text-decoration: line-through; }
+
+  .time-badge {
+    font-size: 9px; letter-spacing: 1px; font-weight: 600;
+    border-radius: 5px; padding: 2px 7px; flex-shrink: 0;
+    border: 1px solid var(--orange); color: var(--orange);
+    background: var(--orange-pale);
+  }
+
+  /* ── Pop animation ── */
+  @keyframes pop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+  .pop { animation: pop 0.5s cubic-bezier(.4,0,.2,1); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Reset btn ── */
+  .reset-btn {
+    display: block; margin: 20px auto 0; background: transparent;
+    border: 1px solid var(--border); color: var(--text-dim);
+    font-size: 10px; letter-spacing: 3px; padding: 9px 20px;
+    border-radius: 20px; cursor: pointer; font-family: var(--sans);
+    font-weight: 600; text-transform: uppercase;
+  }
+  .reset-btn:active { background: var(--surface2); }
+
+  /* ── Calendar view ── */
+  .cal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 12px; }
+  .cal-title { font-size: 10px; letter-spacing: 4px; color: var(--orange); font-weight: 600; margin-bottom: 14px; }
+  .day-names { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 5px; }
+  .day-name { text-align: center; font-size: 9px; color: var(--text-dim); letter-spacing: 1px; font-weight: 600; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-cell {
+    aspect-ratio: 1; border-radius: 6px; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 8px; font-weight: 700; color: rgba(255,255,255,0.9);
+  }
+  .cal-cell.today { outline: 2px solid var(--orange); outline-offset: 1px; }
+  .cal-cell.empty { background: transparent; }
+  .cal-cell.score-0 { background: #1A1A1A; color: transparent; }
+  .cal-cell.score-low { background: #7F1D1D; }
+  .cal-cell.score-mid { background: #92400E; }
+  .cal-cell.score-high { background: #15803D; }
+  .cal-cell.score-perfect { background: #16A34A; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9px; color: var(--text-dim); }
+  .legend-dot { width: 9px; height: 9px; border-radius: 3px; }
+
+  /* ── Stats ── */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; text-align: center; }
+  .stat-label { font-size: 8px; letter-spacing: 2px; color: var(--text-dim); font-weight: 600; margin-bottom: 4px; }
+  .stat-val { font-family: var(--serif); font-size: 26px; line-height: 1.1; }
+  .stat-sub { font-size: 9px; color: var(--text-dim); margin-top: 3px; }
+
+  /* ── Recent list ── */
+  .recent-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid #111; }
+  .recent-row:last-child { border-bottom: none; }
+  .recent-date { font-size: 13px; }
+  .recent-right { display: flex; align-items: center; gap: 10px; }
+  .recent-bar { width: 70px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .recent-fill { height: 100%; border-radius: 2px; }
+  .recent-pct { font-size: 12px; font-weight: 600; min-width: 34px; text-align: right; }
+
+  /* ── Install guide ── */
+  .install-card {
+    background: linear-gradient(135deg, #0F0A00, #1A1000);
+    border: 1px solid #FF6B0033; border-radius: 14px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .install-title { font-size: 10px; letter-spacing: 3px; color: var(--orange); font-weight: 600; margin-bottom: 10px; }
+  .install-step { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 9px; }
+  .install-num { width: 20px; height: 20px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .install-text { font-size: 13px; line-height: 1.5; color: var(--text-mid); }
+  .install-text strong { color: var(--text); }
+
+  /* Save indicator */
+  .save-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); margin-left: 6px;
+    display: inline-block; opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .save-dot.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-label">4AM TRACKER <span class="save-dot" id="saveDot"></span></div>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <div>
+      <div class="pct-num" id="pctNum">0%</div>
+      <div class="pct-sub" id="pctSub">0/0 DONE</div>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="streak-row">
+    <div class="streak-pill">🔥 <span id="streakNum">0</span> day streak</div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchView('today')">Today</button>
+      <button class="tab" onclick="switchView('calendar')">History</button>
+    </div>
+  </div>
+</div>
+
+<div class="body">
+  <div id="todayView"></div>
+  <div id="calView" style="display:none"></div>
+</div>
+
+<script>
+const SECTIONS = [
+  {
+    id: "wake", label: "WAKE & MORNING", icon: "◎", color: "#FF6B00",
+    items: [
+      "Slept by 9:00 PM last night",
+      "Alarm placed across room last night",
+      "Woke at 4:00 AM — feet on floor immediately",
+      "Drank 2 full glasses of water on waking",
+      "Cold water on face — did not go back to bed",
+      "Theta journal — 5 minutes of free writing",
+      "Studied hardest AI/ML concept (4:05–6:00 AM)",
+      "No phone during 4 AM session",
+    ]
+  },
+  {
+    id: "food", label: "EXERCISE & FOOD", icon: "◈", color: "#22C55E",
+    items: [
+      "Exercise / walk — 30 to 45 minutes",
+      "Cold shower — 30 sec cold at end",
+      "Breakfast: eggs + walnuts + fruit + green tea",
+      "No sugar in tea or coffee",
+      "Lunch: 80% full — rice + dal + sabzi + curd",
+      "20-minute nap after lunch (exactly 20 min)",
+      "Dinner: light — khichdi or equivalent",
+      "Turmeric milk before sleep",
+      "2.5 litres of water consumed today",
+    ]
+  },
+  {
+    id: "study", label: "STUDY & AI/ML", icon: "◆", color: "#3B82F6",
+    items: [
+      "Coded every concept studied at 4 AM",
+      "Committed to GitHub today",
+      "Completed afternoon project block (2–5 PM)",
+      "Reviewed today's learning before dinner",
+      "Set tomorrow's pre-sleep concept seed",
+      "Wrote intention for tomorrow in notebook",
+    ]
+  },
+  {
+    id: "dopamine", label: "DOPAMINE DISCIPLINE", icon: "◉", color: "#A855F7",
+    items: [
+      "No social media apps opened",
+      "Phone was NOT in bedroom last night",
+      "No phone first 60 min after waking",
+      "No phone last 60 min before sleep",
+      "Screen greyscale mode active",
+      "No junk food today",
+      "No caffeine after 2 PM",
+      "Sunday dopamine fast (if Sunday)",
+    ]
+  }
+];
+
+const TOTAL = SECTIONS.reduce((s, sec) => s + sec.items.length, 0);
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function loadChecked() {
+  try { return JSON.parse(localStorage.getItem('4am_checked_' + todayKey()) || '{}'); } catch { return {}; }
+}
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem('4am_history') || '{}'); } catch { return {}; }
+}
+
+function saveChecked(checked) {
+  localStorage.setItem('4am_checked_' + todayKey(), JSON.stringify(checked));
+  const history = loadHistory();
+  history[todayKey()] = checked;
+  localStorage.setItem('4am_history', JSON.stringify(history));
+  flashSave();
+}
+
+function flashSave() {
+  const dot = document.getElementById('saveDot');
+  dot.classList.add('show');
+  clearTimeout(window._saveTo);
+  window._saveTo = setTimeout(() => dot.classList.remove('show'), 1200);
+}
+
+let checked = loadChecked();
+
+function countDone() { return Object.values(checked).filter(Boolean).length; }
+
+function updateHeader() {
+  const done = countDone();
+  const pct = Math.round((done / TOTAL) * 100);
+  const el = document.getElementById('pctNum');
+  el.textContent = pct + '%';
+  el.style.color = pct === 100 ? '#22C55E' : '#FF6B00';
+  document.getElementById('pctSub').textContent = done + '/' + TOTAL + ' DONE';
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+  fill.className = 'progress-fill' + (pct === 100 ? ' complete' : '');
+  document.getElementById('streakNum').textContent = calcStreak();
+
+  // Date
+  const d = new Date();
+  document.getElementById('headerDate').textContent = d.toLocaleDateString('en-IN', {
+    weekday: 'long', day: 'numeric', month: 'long'
+  });
+}
+
+function calcStreak() {
+  const history = loadHistory();
+  let streak = 0;
+  const d = new Date();
+  for (let i = 0; i < 90; i++) {
+    const key = d.toISOString().slice(0, 10);
+    const entry = history[key] || {};
+    const done = Object.values(entry).filter(Boolean).length;
+    if (done === TOTAL) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+function dayScore(dateKey) {
+  const history = loadHistory();
+  const entry = history[dateKey] || {};
+  const done = Object.values(entry).filter(Boolean).length;
+  return Math.round((done / TOTAL) * 100);
+}
+
+function buildToday() {
+  const view = document.getElementById('todayView');
+  const done = countDone();
+  const allDone = done === TOTAL;
+  let html = '';
+
+  if (allDone) {
+    html += `<div class="perfect-banner">
+      <div class="icon">🎯</div>
+      <div class="title">Perfect Day</div>
+      <div class="sub">Every box checked. Ramanujan would approve.</div>
+    </div>`;
+  }
+
+  SECTIONS.forEach((sec, si) => {
+    const secDone = sec.items.filter((_, i) => checked[sec.id + ':' + i]).length;
+    const secPct = Math.round((secDone / sec.items.length) * 100);
+    html += `<div class="section" style="animation-delay:${si * 0.08}s">
+      <div class="section-head">
+        <div class="section-head-left">
+          <span class="section-icon" style="color:${sec.color}">${sec.icon}</span>
+          <span class="section-title" style="color:${sec.color}">${sec.label}</span>
+        </div>
+        <div class="section-prog">
+          <div class="mini-bar"><div class="mini-fill" style="width:${secPct}%;background:${sec.color}"></div></div>
+          <span class="section-count">${secDone}/${sec.items.length}</span>
+        </div>
+      </div>`;
+    sec.items.forEach((item, idx) => {
+      const key = sec.id + ':' + idx;
+      const isChecked = !!checked[key];
+      const badge = (si === 0 && idx === 2) ? '<span class="time-badge">4 AM</span>' : '';
+      html += `<div class="item${isChecked ? ' checked' : ''}" id="item-${key}" onclick="toggle('${sec.id}',${idx},'${sec.color}')">
+        <div class="checkbox${isChecked ? ' checked' : ''}" id="cb-${key}" style="${isChecked ? 'background:' + sec.color : ''}">
+          <svg width="11" height="11" viewBox="0 0 11 11"><polyline points="1.5,5.5 4.5,8.5 9.5,2.5" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="item-text">${item}</span>
+        ${badge}
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `<button class="reset-btn" onclick="resetToday()">RESET TODAY</button>`;
+  view.innerHTML = html;
+}
+
+function toggle(secId, idx, color) {
+  const key = secId + ':' + idx;
+  checked[key] = !checked[key];
+  saveChecked(checked);
+
+  const itemEl = document.getElementById('item-' + key);
+  const cbEl = document.getElementById('cb-' + key);
+
+  if (checked[key]) {
+    itemEl.classList.add('checked');
+    cbEl.classList.add('checked', 'pop');
+    cbEl.style.background = color;
+    cbEl.style.borderColor = 'transparent';
+    setTimeout(() => cbEl.classList.remove('pop'), 500);
+  } else {
+    itemEl.classList.remove('checked');
+    cbEl.classList.remove('checked');
+    cbEl.style.background = '';
+    cbEl.style.borderColor = '';
+  }
+
+  // Update section count
+  SECTIONS.forEach(sec => {
+    if (sec.id !== secId) return;
+    const secDone = sec.items.filter((_, i) => checked[sec.id + ':' + i]).length;
+    const secPct = Math.round((secDone / sec.items.length) * 100);
+    const miniBar = itemEl.closest('.section').querySelector('.mini-fill');
+    const countEl = itemEl.closest('.section').querySelector('.section-count');
+    if (miniBar) miniBar.style.width = secPct + '%';
+    if (countEl) countEl.textContent = secDone + '/' + sec.items.length;
+  });
+
+  updateHeader();
+
+  // Show perfect banner if just completed
+  const done = countDone();
+  if (done === TOTAL && !document.querySelector('.perfect-banner')) {
+    buildToday();
+  }
+}
+
+function resetToday() {
+  if (!confirm('Reset today\'s checklist?')) return;
+  checked = {};
+  saveChecked(checked);
+  buildToday();
+  updateHeader();
+}
+
+// ── Calendar view ──────────────────────────────────────────────────────────
+function buildCalendar() {
+  const view = document.getElementById('calView');
+  const history = loadHistory();
+  const today = todayKey();
+
+  // Last 30 days
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    days.push(d.toISOString().slice(0, 10));
+  }
+
+  const startDay = new Date(days[0]).getDay();
+  const dayNames = ['S','M','T','W','T','F','S'];
+
+  let calCells = '';
+  for (let i = 0; i < startDay; i++) calCells += '<div class="cal-cell empty"></div>';
+  days.forEach(dk => {
+    const sc = dayScore(dk);
+    const cls = sc === 0 ? 'score-0' : sc === 100 ? 'score-perfect' : sc >= 70 ? 'score-high' : sc >= 40 ? 'score-mid' : 'score-low';
+    const todayCls = dk === today ? ' today' : '';
+    calCells += `<div class="cal-cell ${cls}${todayCls}" title="${dk}: ${sc}%">${sc > 0 ? sc : ''}</div>`;
+  });
+
+  // Stats
+  const streak = calcStreak();
+  const perfectDays = days.filter(d => dayScore(d) === 100).length;
+  const avgScore = Math.round(days.reduce((s,d) => s + dayScore(d), 0) / 30);
+
+  // Recent 7
+  let recentRows = '';
+  days.slice(-7).reverse().forEach(dk => {
+    const sc = dayScore(dk);
+    const d = new Date(dk);
+    const label = dk === today ? 'Today' : d.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
+    const isToday = dk === today;
+    const barColor = sc === 100 ? '#22C55E' : sc >= 50 ? '#FF6B00' : '#DC2626';
+    const pctColor = sc === 100 ? '#22C55E' : sc > 0 ? '#FF6B00' : '#444';
+    recentRows += `<div class="recent-row">
+      <span class="recent-date" style="color:${isToday ? '#FF6B00' : '#E8E8E8'};font-weight:${isToday ? 600 : 400}">${label}</span>
+      <div class="recent-right">
+        <div class="recent-bar"><div class="recent-fill" style="width:${sc}%;background:${barColor}"></div></div>
+        <span class="recent-pct" style="color:${pctColor}">${sc}%</span>
+      </div>
+    </div>`;
+  });
+
+  // Install guide
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isAndroid = /android/i.test(navigator.userAgent);
+  let installSteps = '';
+  if (isIOS) {
+    installSteps = `
+      <div class="install-step"><div class="install-num">1</div><div class="install-text">Tap the <strong>Share button</strong> (box with arrow) at the bottom of Safari</div></div>
+      <div class="install-step"><div class="install-num">2</div><div class="install-text">Scroll down and tap <strong>"Add to Home Screen"</strong></div></div>
+      <div class="install-step"><div class="install-num">3</div><div class="install-text">Tap <strong>Add</strong> — the app appears on your home screen</div></div>`;
+  } else if (isAndroid) {
+    installSteps = `
+      <div class="install-step"><div class="install-num">1</div><div class="install-text">Tap the <strong>3-dot menu</strong> (⋮) in Chrome</div></div>
+      <div class="install-step"><div class="install-num">2</div><div class="install-text">Tap <strong>"Add to Home Screen"</strong></div></div>
+      <div class="install-step"><div class="install-num">3</div><div class="install-text">Tap <strong>Add</strong> — icon appears on your home screen</div></div>`;
+  } else {
+    installSteps = `<div class="install-step"><div class="install-num">1</div><div class="install-text">Open this file in <strong>Chrome on your phone</strong> (share via WhatsApp, Drive, or cable)</div></div>
+      <div class="install-step"><div class="install-num">2</div><div class="install-text">Tap menu → <strong>"Add to Home Screen"</strong></div></div>`;
+  }
+
+  view.innerHTML = `
+    <div class="install-card">
+      <div class="install-title">📱 ADD TO HOME SCREEN</div>
+      ${installSteps}
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">STREAK</div>
+        <div class="stat-val" style="color:#FF6B00">${streak}d</div>
+        <div class="stat-sub">days in a row</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">PERFECT</div>
+        <div class="stat-val" style="color:#22C55E">${perfectDays}</div>
+        <div class="stat-sub">out of 30</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">AVERAGE</div>
+        <div class="stat-val" style="color:#3B82F6">${avgScore}%</div>
+        <div class="stat-sub">completion</div>
+      </div>
+    </div>
+
+    <div class="cal-card">
+      <div class="cal-title">LAST 30 DAYS</div>
+      <div class="day-names">${dayNames.map(n=>`<div class="day-name">${n}</div>`).join('')}</div>
+      <div class="cal-grid">${calCells}</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#16A34A"></div>100%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#15803D"></div>70%+</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#92400E"></div>40%+</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7F1D1D"></div>Started</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#1A1A1A"></div>Missed</div>
+      </div>
+    </div>
+
+    <div class="cal-card">
+      <div class="cal-title">RECENT 7 DAYS</div>
+      ${recentRows}
+    </div>
+  `;
+}
+
+let currentView = 'today';
+function switchView(v) {
+  currentView = v;
+  document.getElementById('todayView').style.display = v === 'today' ? '' : 'none';
+  document.getElementById('calView').style.display = v === 'calendar' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  if (v === 'calendar') buildCalendar();
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+updateHeader();
+buildToday();
+
+// Auto-reset at midnight
+function scheduleMidnightReset() {
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 500);
+  setTimeout(() => {
+    checked = {};
+    buildToday();
+    updateHeader();
+    scheduleMidnightReset();
+  }, midnight - now);
+}
+scheduleMidnightReset();
+</script>
+</body>
+</html>
